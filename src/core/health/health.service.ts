@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
 
+/**
+ * Successful response body for `GET /health/live`.
+ *
+ * @property {"ok"} status - Fixed status returned when the liveness endpoint responds successfully.
+ */
 export interface LivenessResponse {
   status: "ok";
 }
@@ -7,8 +12,9 @@ export interface LivenessResponse {
 @Injectable()
 export class HealthService {
   /**
-   * Reports whether the application process is running.
-   * Does not check external dependency readiness.
+   * Reports application liveness.
+   *
+   * @returns {LivenessResponse} The fixed OK status indicating that the process can respond.
    */
   public getLiveness(): LivenessResponse {
     return { status: "ok" };
