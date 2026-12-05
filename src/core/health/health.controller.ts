@@ -1,13 +1,23 @@
-import { Controller, Get } from "@nestjs/common";
-import { HealthService } from "#server/core/health/health.service";
-import type { LivenessResponse } from "#server/core/health/health.service";
+import { Controller, Get, Inject } from "@nestjs/common";
+import {
+  type HealthService,
+  HealthService as HealthServiceToken,
+  type LivenessResponse
+} from "#server/core/health/health.service";
 
 @Controller("health")
 export class HealthController {
-  constructor(private readonly healthService: HealthService) {}
+  /**
+   * Creates the controller for the HTTP liveness endpoint.
+   *
+   * @param {HealthService} healthService - Service that supplies the liveness response.
+   */
+  constructor(@Inject(HealthServiceToken) private readonly healthService: HealthService) {}
 
   /**
-   * Returns the application's liveness status.
+   * Handles the HTTP liveness probe.
+   *
+   * @returns {LivenessResponse} The liveness status supplied by the health service.
    */
   @Get("live")
   public getLiveness(): LivenessResponse {
