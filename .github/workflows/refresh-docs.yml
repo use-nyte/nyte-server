@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   refresh:
-    uses: use-nyte/.github/.github/workflows/dispatch-automation.yml@v1.5.1
+    uses: use-nyte/.github/.github/workflows/dispatch-automation.yml@v1.5.2
     with:
       event: docs-main-updated
     secrets:
