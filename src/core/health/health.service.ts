@@ -1,14 +1,9 @@
 import { Injectable } from "@nestjs/common";
+import type { LivenessResponse } from "#server/core/health/health.interfaces";
 
 /**
- * Successful response body for `GET /health/live`.
- *
- * @property {"ok"} status - Fixed status returned when the liveness endpoint responds successfully.
+ * Supplies the liveness response returned by the health controller.
  */
-export interface LivenessResponse {
-  status: "ok";
-}
-
 @Injectable()
 export class HealthService {
   /**

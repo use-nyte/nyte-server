@@ -39,11 +39,46 @@ For container deployments, set `HOST=0.0.0.0`.
 
 The default data directory is under the home directory of the account running
 the server. Relative `NYTE_DATA_DIR` values resolve from the working directory.
-For a standalone server container, set `NYTE_DATA_DIR` to the absolute path of
-a persistent volume mount.
+For a standalone or combined server container, set `NYTE_DATA_DIR` to the
+absolute path of a persistent volume mount writable by the server account.
 
 To supply settings from a file, let Node.js load it before startup with
 `node --env-file=.env dist/main.js`.
+
+## SQLite database
+
+The server creates the configured data directory and opens `nyte.db` inside it.
+It applies pending Drizzle migrations before listening for HTTP requests and
+records them in `__drizzle_migrations`. `@nestjs/drizzle` closes the shared
+connection during shutdown.
+
+| Command            | Purpose                                                     |
+| ------------------ | ----------------------------------------------------------- |
+| `pnpm db:generate` | Generate SQL and a schema snapshot from module schema files |
+| `pnpm db:migrate`  | Apply pending migrations using the same runner as startup   |
+| `pnpm db:studio`   | Inspect the development database in Drizzle Studio          |
+| `pnpm db:check`    | Check the generated migration history for conflicts         |
+| `pnpm db:seed`     | Apply migrations and run registered development fixtures    |
+
+Set `NYTE_DATA_DIR` to your development data directory before migrating,
+seeding, or opening Studio. Run these commands from the source checkout after
+installing dependencies. Commit the generated migration folders, including the
+SQL and snapshots. Module-owned fixture functions are registered in
+`database.cli.ts`. The seed command reports how many fixtures it ran.
+
+Keep schema files alongside the module that owns them, for example
+`users.schema.ts` next to `users.module.ts`, `users.service.ts`, and
+`users.repository.ts`. Drizzle Kit discovers `*.schema.ts` recursively under
+`src/`.
+
+- Create a repository when a module needs persistent storage. Inject the shared
+  client with `@InjectDrizzle()` and type it as `NyteDatabase`.
+- Keep Drizzle queries and persistence logic in repositories. Services call
+  their repositories and own business logic.
+- Keep repositories private to their modules. Other modules call exported
+  services or other explicit module APIs.
+- Define each repository around its module's operations. Avoid a generic
+  base repository.
 
 ## Development checks
 
@@ -64,10 +99,15 @@ testing module and Supertest.
 | `pnpm lint`          | Check ESLint rules                           |
 | `pnpm format`        | Check Prettier formatting                    |
 
-Stryker type-checks each mutation before running Vitest. The console's `# errors`
-column counts mutations that cause compile-time or runtime errors. Stryker
-excludes those mutations from the mutation score. The HTML report at
-`.generated/mutation/index.html` shows each mutation's status and diagnostic.
+Stryker tests code evaluated during startup and type-checks each mutation before
+running Vitest. The console's `# errors` column counts mutations that cause
+compile-time or runtime errors. Stryker excludes those mutations from the
+mutation score. The HTML and JSON reports in `.generated/mutation/` show each
+mutation's status and diagnostic.
+
+Keep custom errors, interfaces, type aliases, and constants in the owning
+module's `{module}.errors.ts`, `{module}.interfaces.ts`, `{module}.types.ts`,
+and `{module}.constants.ts` files, respectively.
 
 Use the `#server/` alias without a file extension for local TypeScript imports.
 For example, `#server/app.module` resolves to `src/app.module.ts` in TypeScript

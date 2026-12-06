@@ -1,12 +1,13 @@
+import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
-import { AppModule } from "#server/app.module";
 
 describe("bootstrap application setup", (): void => {
   it("configures the Express application before opening the listener", async (): Promise<void> => {
+    const LISTENER_SETTINGS = { HOST: "127.0.0.1", PORT: 52470 };
     const testingModule = await Test.createTestingModule({
-      imports: [AppModule]
+      providers: [{ provide: ConfigService, useValue: new ConfigService(LISTENER_SETTINGS) }]
     }).compile();
 
     const app = testingModule.createNestApplication<NestExpressApplication>({ logger: false });
@@ -20,6 +21,28 @@ describe("bootstrap application setup", (): void => {
 
       expect(configureApp).toHaveBeenCalledExactlyOnceWith(app);
       expect(configureApp).toHaveBeenCalledBefore(listen);
+    } finally {
+      vi.restoreAllMocks();
+      await app.close();
+    }
+  });
+
+  it("closes the application and propagates a listener failure", async (): Promise<void> => {
+    const LISTENER_SETTINGS = { HOST: "127.0.0.1", PORT: 52470 };
+    const LISTENER_ERROR = new Error("Could not bind the listener");
+    const testingModule = await Test.createTestingModule({
+      providers: [{ provide: ConfigService, useValue: new ConfigService(LISTENER_SETTINGS) }]
+    }).compile();
+    const app = testingModule.createNestApplication<NestExpressApplication>({ logger: false });
+    vi.spyOn(NestFactory, "create").mockResolvedValue(app);
+    vi.spyOn(app, "listen").mockRejectedValue(LISTENER_ERROR);
+    const close = vi.spyOn(app, "close");
+
+    try {
+      const { bootstrap } = await import("#server/bootstrap");
+
+      await expect(bootstrap()).rejects.toBe(LISTENER_ERROR);
+      expect(close).toHaveBeenCalledExactlyOnceWith();
     } finally {
       vi.restoreAllMocks();
       await app.close();

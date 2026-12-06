@@ -1,10 +1,8 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import {
-  StartupConfigurationError,
-  type StartupEnvironment,
-  validateStartupEnvironment
-} from "#server/core/configuration/startup-configuration";
+import { StartupConfigurationError } from "#server/core/configuration/configuration.errors";
+import type { StartupEnvironment } from "#server/core/configuration/configuration.interfaces";
+import { validateStartupEnvironment } from "#server/core/configuration/configuration";
 
 describe("validateStartupEnvironment", (): void => {
   it("defaults to the loopback bind and a data directory under the user's home", (): void => {
@@ -47,6 +45,7 @@ describe("validateStartupEnvironment", (): void => {
     ].join(HOSTNAME_LABEL_SEPARATOR);
     const VALID_HOSTS = [
       "::1",
+      "a",
       "localhost",
       "nyte-server.lan.",
       LONGEST_VALID_HOSTNAME_LABEL,
@@ -64,6 +63,9 @@ describe("validateStartupEnvironment", (): void => {
       " ",
       "http://localhost",
       "localhost:52470",
+      "-nyte",
+      "nyte-",
+      "nyte_server",
       "nyte..lan",
       OVERSIZED_HOSTNAME_LABEL,
       OVERSIZED_HOSTNAME
