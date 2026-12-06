@@ -5,9 +5,12 @@
   "checkers": ["typescript"],
   "coverageAnalysis": "perTest",
   "mutate": ["src/**/*.ts"],
-  "reporters": ["clear-text", "html"],
+  "reporters": ["clear-text", "html", "json"],
   "htmlReporter": {
     "fileName": ".generated/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": ".generated/mutation/mutation.json"
   },
   "tempDirName": ".generated/stryker-tmp",
   "ignorePatterns": [".generated", "dist"]

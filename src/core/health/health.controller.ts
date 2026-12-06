@@ -1,10 +1,10 @@
 import { Controller, Get, Inject } from "@nestjs/common";
-import {
-  type HealthService,
-  HealthService as HealthServiceToken,
-  type LivenessResponse
-} from "#server/core/health/health.service";
+import type { LivenessResponse } from "#server/core/health/health.interfaces";
+import { type HealthService, HealthService as HealthServiceToken } from "#server/core/health/health.service";
 
+/**
+ * Serves the HTTP liveness probe used by clients and container health checks.
+ */
 @Controller("health")
 export class HealthController {
   /**

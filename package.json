@@ -12,11 +12,17 @@
   "imports": {
     "#server/*": {
       "types": "./src/*.ts",
+      "nyte-source": "./src/*.ts",
       "default": "./dist/*.js"
     }
   },
   "scripts": {
     "build": "nest build",
+    "db:check": "node --conditions=nyte-source ./node_modules/drizzle-kit/bin.js check",
+    "db:generate": "node --conditions=nyte-source ./node_modules/drizzle-kit/bin.js generate",
+    "db:migrate": "node --conditions=nyte-source src/core/database/database.cli.ts migrate",
+    "db:seed": "node --conditions=nyte-source src/core/database/database.cli.ts seed",
+    "db:studio": "node --conditions=nyte-source ./node_modules/drizzle-kit/bin.js studio",
     "dev": "nest start --watch",
     "docs:build": "typedoc",
     "format": "format",
@@ -28,7 +34,7 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:e2e": "vitest run --project e2e",
-    "test:mutation": "stryker run --ignoreStatic",
+    "test:mutation": "stryker run",
     "test:unit": "vitest run --project unit",
     "test:watch": "vitest watch",
     "typecheck": "tsc --noEmit --incremental false"
@@ -37,7 +43,9 @@
     "@nestjs/common": "12.6.3",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",
+    "@nestjs/drizzle": "0.0.2",
     "@nestjs/platform-express": "12.6.3",
+    "drizzle-orm": "1.0.0-rc.6",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },
@@ -53,6 +61,7 @@
     "@use-nyte/eslint-config": "2.1.1",
     "@use-nyte/prettier-config": "2.0.5",
     "@vitest/coverage-v8": "5.1.2",
+    "drizzle-kit": "1.0.0-rc.6",
     "husky": "9.1.7",
     "supertest": "7.3.2",
     "typedoc": "0.28.20",
