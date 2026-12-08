@@ -3,9 +3,10 @@ import { ConfigModule } from "@nestjs/config";
 import { validateStartupEnvironment } from "#server/core/configuration/configuration";
 import { DatabaseModule } from "#server/core/database/database.module";
 import { HealthModule } from "#server/core/health/health.module";
+import { ServerModule } from "#server/core/server/server.module";
 
 /**
- * Composes the server's startup configuration, shared database, and health endpoints.
+ * Composes the server's startup configuration, shared database, health endpoints, and server information endpoint.
  */
 @Module({
   imports: [
@@ -15,7 +16,8 @@ import { HealthModule } from "#server/core/health/health.module";
       validate: validateStartupEnvironment
     }),
     DatabaseModule.forRoot(),
-    HealthModule
+    HealthModule,
+    ServerModule
   ]
 })
 export class AppModule {}
