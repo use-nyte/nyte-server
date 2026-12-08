@@ -1,10 +1,12 @@
 import { Controller, Get, Inject } from "@nestjs/common";
-import type { ServerInfoResponse } from "#server/core/server/server.dto";
+import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ServerInfoResponse } from "#server/core/server/server.dto";
 import { type ServerService, ServerService as ServerServiceToken } from "#server/core/server/server.service";
 
 /**
  * Serves the versioned endpoint clients use to identify the server and discover its capabilities.
  */
+@ApiTags("Server")
 @Controller("api/v1/server")
 export class ServerController {
   /**
@@ -19,6 +21,8 @@ export class ServerController {
    *
    * @returns {ServerInfoResponse} The information supplied by the server service.
    */
+  @ApiOperation({ summary: "Identify the server and list its capabilities" })
+  @ApiOkResponse({ type: ServerInfoResponse, description: "The server's identity and capabilities." })
   @Get()
   public getInfo(): ServerInfoResponse {
     return this.serverService.getInfo();

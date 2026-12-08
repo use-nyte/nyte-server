@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { LivenessResponse } from "#server/core/health/health.interfaces";
+import type { LivenessResponse } from "#server/core/health/health.dto";
 
 /**
  * Supplies the liveness response returned by the health controller.

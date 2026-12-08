@@ -12,14 +12,12 @@ describe("ServerService", (): void => {
 
   it("describes the server with its version and capabilities", (): void => {
     const VERSION = "1.2.3";
-    const EXPECTED_INFO = {
-      name: "nyte-server",
-      version: VERSION,
-      capabilities: ["server.capabilities", "health.live"]
-    };
     vi.mocked(readServerVersion).mockReturnValue(VERSION);
 
-    expect(new ServerService().getInfo()).toEqual(EXPECTED_INFO);
+    const { capabilities, ...identity } = new ServerService().getInfo();
+
+    expect(identity).toEqual({ name: "nyte-server", version: VERSION });
+    expect(capabilities.toSorted()).toEqual(["health.live", "server.capabilities"]);
   });
 
   it("reads the version once", (): void => {

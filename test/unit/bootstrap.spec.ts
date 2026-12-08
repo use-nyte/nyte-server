@@ -1,6 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { SwaggerModule } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
 
 describe("bootstrap application setup", (): void => {
@@ -14,6 +15,7 @@ describe("bootstrap application setup", (): void => {
     const configureApp = vi.fn<(application: NestExpressApplication) => void>();
     vi.spyOn(NestFactory, "create").mockResolvedValue(app);
     const listen = vi.spyOn(app, "listen").mockResolvedValue(app.getHttpServer());
+    const setupOpenApi = vi.spyOn(SwaggerModule, "setup");
 
     try {
       const { bootstrap } = await import("#server/bootstrap");
@@ -21,6 +23,8 @@ describe("bootstrap application setup", (): void => {
 
       expect(configureApp).toHaveBeenCalledExactlyOnceWith(app);
       expect(configureApp).toHaveBeenCalledBefore(listen);
+      expect(setupOpenApi).toHaveBeenCalledOnce();
+      expect(setupOpenApi).toHaveBeenCalledBefore(listen);
     } finally {
       vi.restoreAllMocks();
       await app.close();

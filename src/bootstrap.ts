@@ -9,6 +9,7 @@ import {
   PORT_ENVIRONMENT_VARIABLE
 } from "#server/core/configuration/configuration.constants";
 import type { StartupEnvironment } from "#server/core/configuration/configuration.interfaces";
+import { configureOpenApi } from "#server/core/openapi/openapi";
 
 /**
  * Starts Nyte with its validated listener settings.
@@ -31,6 +32,7 @@ export async function bootstrap(configureApp?: (app: NestExpressApplication) => 
   const port = config.getOrThrow<StartupEnvironment[typeof PORT_ENVIRONMENT_VARIABLE]>(PORT_ENVIRONMENT_VARIABLE);
 
   try {
+    configureOpenApi(app);
     configureApp?.(app);
     app.enableShutdownHooks();
     await app.listen(port, host);

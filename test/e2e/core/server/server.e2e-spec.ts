@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { DATA_DIRECTORY_ENVIRONMENT_VARIABLE } from "#server/core/configuration/configuration.constants";
+import type { ServerInfoResponse } from "#server/core/server/server.dto";
 import type { PackageManifest } from "#server/core/server/server.interfaces";
 
 const SERVER_TEST_DIRECTORY_PREFIX = "nyte-server-";
@@ -40,10 +41,11 @@ describe("Server information HTTP endpoint", (): void => {
     const MANIFEST_FILENAME = "package.json";
     const { version } = JSON.parse(await readFile(MANIFEST_FILENAME, "utf8")) as PackageManifest;
 
-    await request(app.getHttpServer())
-      .get(SERVER_PATH)
-      .expect(HttpStatus.OK)
-      .expect({ name: "nyte-server", version, capabilities: ["server.capabilities", "health.live"] });
+    const response = await request(app.getHttpServer()).get(SERVER_PATH).expect(HttpStatus.OK);
+    const { capabilities, ...identity } = response.body as ServerInfoResponse;
+
+    expect(identity).toEqual({ name: "nyte-server", version });
+    expect(capabilities.toSorted()).toEqual(["health.live", "server.capabilities"]);
   });
 
   it("GET /health/live still returns OK", async (): Promise<void> => {
