@@ -1,0 +1,92 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_getLiveness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The server is responding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check that the server responds to HTTP requests",
+        "tags": ["Health"]
+      }
+    },
+    "/api/v1/server": {
+      "get": {
+        "operationId": "ServerController_getInfo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The server's identity and capabilities.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Identify the server and list its capabilities",
+        "tags": ["Server"]
+      }
+    }
+  },
+  "info": {
+    "title": "Nyte Server API",
+    "description": "HTTP API for Nyte's self-hosted server.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "LivenessResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok"],
+            "description": "Fixed status returned when the liveness endpoint responds successfully."
+          }
+        },
+        "required": ["status"]
+      },
+      "ServerInfoResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Stable identifier for this server application.",
+            "example": "nyte-server"
+          },
+          "version": {
+            "type": "string",
+            "description": "Version of the running server.",
+            "example": "1.2.3"
+          },
+          "capabilities": {
+            "description": "Features this server supports, in no particular order. Clients should ignore values they do not recognize.",
+            "example": ["server.capabilities", "health.live"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["name", "version", "capabilities"]
+      }
+    }
+  }
+}

@@ -88,16 +88,17 @@ and `test/e2e/`. For example, tests for `src/core/health/` go in
 specs and `*.e2e-spec.ts` for end-to-end specs. The HTTP suite uses Nest’s
 testing module and Supertest.
 
-| Command              | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| `pnpm test:unit`     | Run the unit suite                           |
-| `pnpm test:e2e`      | Run the HTTP suite                           |
-| `pnpm test:watch`    | Rerun tests as files change                  |
-| `pnpm test:cov`      | Generate coverage in `.generated/coverage/`  |
-| `pnpm test:mutation` | Check which source mutations the tests catch |
-| `pnpm typecheck`     | Check application and test types             |
-| `pnpm lint`          | Check ESLint rules                           |
-| `pnpm format`        | Check Prettier formatting                    |
+| Command                 | Purpose                                        |
+| ----------------------- | ---------------------------------------------- |
+| `pnpm test:unit`        | Run the unit suite                             |
+| `pnpm test:e2e`         | Run the HTTP suite                             |
+| `pnpm test:watch`       | Rerun tests as files change                    |
+| `pnpm test:cov`         | Generate coverage in `.generated/coverage/`    |
+| `pnpm test:mutation`    | Check which source mutations the tests catch   |
+| `pnpm typecheck`        | Check application and test types               |
+| `pnpm lint`             | Check ESLint rules                             |
+| `pnpm format`           | Check Prettier formatting                      |
+| `pnpm openapi:generate` | Regenerate the committed OpenAPI specification |
 
 Stryker tests code evaluated during startup and type-checks each mutation before
 running Vitest. The console's `# errors` column counts mutations that cause
@@ -107,7 +108,10 @@ mutation's status and diagnostic.
 
 Keep custom errors, interfaces, type aliases, and constants in the owning
 module's `{module}.errors.ts`, `{module}.interfaces.ts`, `{module}.types.ts`,
-and `{module}.constants.ts` files, respectively.
+and `{module}.constants.ts` files, respectively. Keep HTTP response classes in
+`{module}.dto.ts`. Swagger reads classes rather than interfaces, and each
+`@ApiProperty()` must name its type because Vitest does not emit decorator
+metadata.
 
 Use the `#server/` alias without a file extension for local TypeScript imports.
 For example, `#server/app.module` resolves to `src/app.module.ts` in TypeScript
@@ -121,6 +125,49 @@ environment variable names.
 The standalone server and the combined Nyte image share the bootstrap in
 `src/bootstrap.ts`. The combined launcher supplies an Express setup callback
 to serve the browser build on the same origin.
+
+## HTTP API
+
+Client routes are versioned under `/api/v1`. The combined image reserves `/api`,
+`/health`, and `/assets` for the server and sends other page requests to the
+web app, so add new routes under those paths.
+
+Clients can identify the server and discover what it supports:
+
+```http
+GET /api/v1/server
+```
+
+```json
+{
+  "name": "nyte-server",
+  "version": "1.2.3",
+  "capabilities": ["server.capabilities", "health.live"]
+}
+```
+
+`version` is the version in the server's `package.json`, so nightly builds report
+the most recent release. `capabilities` is in no particular order. Clients should
+check for the values they need and ignore any they do not recognize.
+
+### OpenAPI
+
+The server describes its API with OpenAPI, in every environment:
+
+| Path                   | Purpose                  |
+| ---------------------- | ------------------------ |
+| `/api/docs`            | Interactive Swagger UI   |
+| `/api/v1/openapi.json` | OpenAPI document as JSON |
+
+These routes need no authentication. Requests sent from the Swagger UI are real
+requests, so routes that need protecting must enforce it on the server rather
+than relying on the documentation.
+
+The [specification](https://github.com/use-nyte/nyte-server/blob/main/docs/openapi/v1.json)
+is also committed at `docs/openapi/v1.json`. After changing a route or response,
+run `pnpm openapi:generate` and commit the result. Tests fail if the file is out
+of date, and they validate live responses against it. Its version is the API
+version, so it changes with the API rather than with each server release.
 
 ## Health checks
 

@@ -1,7 +1,8 @@
 import { HttpStatus, type INestApplication } from "@nestjs/common";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
-import { mkdtemp, rm } from "node:fs/promises";
+import { Ajv } from "ajv";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,10 +11,14 @@ import { DATA_DIRECTORY_ENVIRONMENT_VARIABLE } from "#server/core/configuration/
 import { configureOpenApi } from "#server/core/openapi/openapi";
 
 const OPENAPI_TEST_DIRECTORY_PREFIX = "nyte-openapi-";
+const SPECIFICATION_PATH = "docs/openapi/v1.json";
+const SPECIFICATION_ID = "openapi";
 
 describe("OpenAPI HTTP endpoints", (): void => {
   let app: INestApplication<Server>;
   let dataDirectory: string;
+  let specification: OpenAPIObject;
+  let validator: Ajv;
 
   beforeAll(async (): Promise<void> => {
     dataDirectory = await mkdtemp(join(tmpdir(), OPENAPI_TEST_DIRECTORY_PREFIX));
@@ -26,6 +31,9 @@ describe("OpenAPI HTTP endpoints", (): void => {
     app = moduleFixture.createNestApplication();
     configureOpenApi(app);
     await app.init();
+
+    specification = JSON.parse(await readFile(SPECIFICATION_PATH, "utf8")) as OpenAPIObject;
+    validator = new Ajv({ strict: false }).addSchema(specification, SPECIFICATION_ID);
   });
 
   afterAll(async (): Promise<void> => {
@@ -37,31 +45,40 @@ describe("OpenAPI HTTP endpoints", (): void => {
     }
   });
 
-  it("GET /api/v1/openapi.json describes the API rather than the server release", async (): Promise<void> => {
+  /**
+   * Checks a value against a schema in the committed OpenAPI specification.
+   *
+   * @param {string} schemaName - Name of the schema under `components.schemas`.
+   * @param {object} value - Value to validate.
+   * @returns {boolean} Whether the value satisfies the schema.
+   */
+  function matchesSchema(schemaName: string, value: object): boolean {
+    return validator.validate({ $ref: `${SPECIFICATION_ID}#/components/schemas/${schemaName}` }, value);
+  }
+
+  it("GET /api/v1/openapi.json serves the committed specification", async (): Promise<void> => {
     const DOCUMENT_PATH = "/api/v1/openapi.json";
 
     const { body } = await request(app.getHttpServer()).get(DOCUMENT_PATH).expect(HttpStatus.OK);
-    const document = body as OpenAPIObject;
 
-    expect(document.info).toMatchObject({
-      title: "Nyte Server API",
-      description: "HTTP API for Nyte's self-hosted server.",
-      version: "1.0.0"
-    });
-    expect(Object.keys(document.paths).toSorted()).toEqual(["/api/v1/server", "/health/live"]);
-    expect(document.paths["/api/v1/server"]?.get?.responses[HttpStatus.OK]).toMatchObject({
-      content: { "application/json": { schema: { $ref: "#/components/schemas/ServerInfoResponse" } } }
-    });
-    expect(document.paths["/health/live"]?.get?.responses[HttpStatus.OK]).toMatchObject({
-      content: { "application/json": { schema: { $ref: "#/components/schemas/LivenessResponse" } } }
-    });
-    expect(document.components?.schemas?.["ServerInfoResponse"]).toMatchObject({
-      required: ["name", "version", "capabilities"]
-    });
-    expect(document.components?.schemas?.["LivenessResponse"]).toMatchObject({
-      properties: { status: { type: "string", enum: ["ok"] } },
-      required: ["status"]
-    });
+    expect(body, "The committed specification is out of date. Run pnpm openapi:generate.").toEqual(specification);
+  });
+
+  it.each([
+    ["/api/v1/server", "ServerInfoResponse"],
+    ["/health/live", "LivenessResponse"]
+  ])("GET %s matches the %s schema", async (path: string, schemaName: string): Promise<void> => {
+    const { body } = await request(app.getHttpServer()).get(path).expect(HttpStatus.OK);
+
+    expect(matchesSchema(schemaName, body), validator.errorsText()).toBe(true);
+  });
+
+  it.each([
+    ["ServerInfoResponse", "a missing version", { name: "nyte-server", capabilities: [] }],
+    ["ServerInfoResponse", "non-string capabilities", { name: "nyte-server", version: "1.2.3", capabilities: [1] }],
+    ["LivenessResponse", "an unexpected status", { status: "unavailable" }]
+  ])("the %s schema rejects %s", (schemaName: string, _description: string, value: object): void => {
+    expect(matchesSchema(schemaName, value)).toBe(false);
   });
 
   it("GET /api/docs serves the Swagger UI", async (): Promise<void> => {

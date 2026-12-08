@@ -7,6 +7,9 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Tests import the application inside their bodies, and loading Nest and Swagger takes seconds.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       include: ["src/**/*.ts"],
       exclude: ["**/*.spec.ts"],
