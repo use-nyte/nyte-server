@@ -3,12 +3,14 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "#server/app.module";
-import { BOOTSTRAP_LOG_CONTEXT, LOG_PREFIX, SERVER_NAME } from "#server/bootstrap.constants";
+import { BOOTSTRAP_LOG_CONTEXT, LOG_PREFIX } from "#server/bootstrap.constants";
 import {
   HOST_ENVIRONMENT_VARIABLE,
   PORT_ENVIRONMENT_VARIABLE
 } from "#server/core/configuration/configuration.constants";
 import type { StartupEnvironment } from "#server/core/configuration/configuration.interfaces";
+import { SERVER_NAME_SETTING } from "#server/core/settings/settings.constants";
+import { SettingsService } from "#server/core/settings/settings.service";
 
 /**
  * Starts Nyte with its validated listener settings.
@@ -33,11 +35,12 @@ export async function bootstrap(configureApp?: (app: NestExpressApplication) => 
   try {
     configureApp?.(app);
     app.enableShutdownHooks();
+
+    const serverName = app.get(SettingsService).get(SERVER_NAME_SETTING);
     await app.listen(port, host);
+    new Logger(BOOTSTRAP_LOG_CONTEXT).log(`${serverName} listening on ${host}:${port}`);
   } catch (error) {
     await app.close();
     throw error;
   }
-
-  new Logger(BOOTSTRAP_LOG_CONTEXT).log(`${SERVER_NAME} listening on ${host}:${port}`);
 }

@@ -80,6 +80,37 @@ Keep schema files alongside the module that owns them, for example
 - Define each repository around its module's operations. Avoid a generic
   base repository.
 
+## Server settings
+
+Server settings are values that can change while the server runs. They are
+stored in the `settings` table and survive restarts. Values needed before the
+database opens, such as `HOST`, `PORT`, and `NYTE_DATA_DIR`, remain environment
+variables.
+
+| Setting       | Default       | Description                                                           |
+| ------------- | ------------- | --------------------------------------------------------------------- |
+| `server.name` | `Nyte Server` | Name shown in the startup log, from 1 to 64 characters after trimming |
+
+To use settings in a module, import `SettingsModule` and inject
+`SettingsService`:
+
+```ts
+settings.get(SERVER_NAME_SETTING); // The stored value, or the default
+settings.set(SERVER_NAME_SETTING, "Living Room"); // Validates, then stores
+settings.reset(SERVER_NAME_SETTING); // Restores the default
+```
+
+`set` throws `InvalidSettingValueError` and stores nothing if the value is
+invalid. If a stored value is corrupt or no longer valid, `get` logs a warning
+and returns the default. The stored value stays in place until the setting is
+updated or reset.
+
+To add a setting, add its key, Zod schema, and default value to
+`SETTING_DEFINITIONS` in `settings.constants.ts`. TypeScript infers the key and
+value types from that entry. Values are stored as JSON, so use types that JSON
+can represent. Adding a setting does not require a migration. Defaults are not
+stored, so changing one affects every server that has not set its own value.
+
 ## Development checks
 
 Run `pnpm test` for both suites. Mirror the `src/` directories under `test/unit/`
