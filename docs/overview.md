@@ -80,6 +80,92 @@ Keep schema files alongside the module that owns them, for example
 - Define each repository around its module's operations. Avoid a generic
   base repository.
 
+## Server events
+
+Server modules can communicate through events instead of depending on each
+other. Events are delivered within the running process and are not stored, so a
+subscriber receives only events published after it subscribes.
+
+| Event                     | Payload       | Published                                                    |
+| ------------------------- | ------------- | ------------------------------------------------------------ |
+| `configuration.validated` | `{}`          | After modules initialize, confirming valid startup settings  |
+| `server.starting`         | `{}`          | Before the HTTP listener opens                               |
+| `server.started`          | `{}`          | Once the server accepts HTTP requests                        |
+| `server.stopping`         | `{ signal? }` | During shutdown, before the HTTP listener and database close |
+| `server.stopped`          | `{ signal? }` | During shutdown, after the HTTP listener closes              |
+
+`signal` is the process signal that triggered the shutdown, if there was one.
+
+### Publish and subscribe
+
+Import `EventsModule` in your module and inject `EventsService`. Subscribe in
+`onModuleInit` to receive every startup event:
+
+```ts
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { SERVER_STOPPING_EVENT } from "#server/core/events/events.constants";
+import { type EventsService, EventsService as EventsServiceToken } from "#server/core/events/events.service";
+
+@Injectable()
+export class PlaybackService implements OnModuleInit {
+  constructor(@Inject(EventsServiceToken) private readonly events: EventsService) {}
+
+  public onModuleInit(): void {
+    this.events.subscribe(SERVER_STOPPING_EVENT, async (event): Promise<void> => {
+      await this.saveProgress(event.timestamp);
+    });
+  }
+
+  private async saveProgress(savedAt: string): Promise<void> {
+    // Save through the module's repository.
+  }
+}
+```
+
+Each event has a unique `id`, its `name`, an ISO 8601 `timestamp`, and a
+`payload`. All subscribers receive the same object, so do not modify it.
+
+`subscribe` returns a function that ends the subscription. Call it when the
+subscriber is no longer needed. Subscriptions that last as long as the server do
+not need cleanup.
+
+`publish` takes an event name and its payload. Handlers start in subscription
+order and run concurrently:
+
+- Use `await events.publish(...)` to wait for every handler to finish.
+- Use `void events.publish(...)` to continue without waiting.
+
+If a handler throws or rejects, the server logs the error with the event name
+and ID. Other handlers still run, and `publish` does not reject. Return or await
+asynchronous work in a handler so that its errors are caught and publishers can
+wait for it.
+
+### Startup and shutdown handlers
+
+- The server waits for the handlers of every lifecycle event except
+  `server.started`. There is no timeout, so a handler that never finishes blocks
+  startup or shutdown.
+- Use `server.stopping` for final database writes. The database stays open until
+  its handlers finish. Do not use the database in `server.stopped` handlers.
+- HTTP requests can still arrive while `server.stopping` handlers run.
+- Nest calls `onModuleDestroy` before `server.stopping` is published. A module
+  that unsubscribes there does not receive the shutdown events.
+- A crash or forced termination skips the shutdown events, so do not rely on them
+  to save critical data.
+- If startup fails after the application is created, the shutdown events can be
+  published without `server.started`.
+- Invalid startup settings stop the server before any event is published.
+
+### Add an event
+
+1. Add a constant for the event name to `events.constants.ts`.
+2. Map the name to its payload type in `ServerEvents` in `events.interfaces.ts`.
+   Use `EmptyPayload` if the event carries no data.
+3. Publish the event from the module that owns the change it describes.
+
+TypeScript then checks the name and payload wherever the event is published or
+handled. Include only the data subscribers need, and leave out secrets.
+
 ## Development checks
 
 Run `pnpm test` for both suites. Mirror the `src/` directories under `test/unit/`
