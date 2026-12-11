@@ -9,12 +9,18 @@ import {
   PORT_ENVIRONMENT_VARIABLE
 } from "#server/core/configuration/configuration.constants";
 import type { StartupEnvironment } from "#server/core/configuration/configuration.interfaces";
+import {
+  CONFIGURATION_VALIDATED_EVENT,
+  SERVER_STARTED_EVENT,
+  SERVER_STARTING_EVENT
+} from "#server/core/events/events.constants";
+import { EventsService } from "#server/core/events/events.service";
 
 /**
- * Starts Nyte with its validated listener settings.
+ * Starts Nyte with its validated listener settings and publishes the server's startup events.
  *
  * @param {(app: NestExpressApplication) => void} [configureApp] - Optional synchronous setup callback that
- * receives the `NestExpressApplication` before it listens.
+ * receives the `NestExpressApplication` before it initializes and listens.
  * @returns {Promise<void>} A promise that resolves after the HTTP server starts listening.
  */
 export async function bootstrap(configureApp?: (app: NestExpressApplication) => void): Promise<void> {
@@ -26,6 +32,7 @@ export async function bootstrap(configureApp?: (app: NestExpressApplication) => 
   });
 
   const config = app.get<ConfigService<StartupEnvironment>>(ConfigService);
+  const events = app.get<EventsService>(EventsService);
 
   const host = config.getOrThrow<StartupEnvironment[typeof HOST_ENVIRONMENT_VARIABLE]>(HOST_ENVIRONMENT_VARIABLE);
   const port = config.getOrThrow<StartupEnvironment[typeof PORT_ENVIRONMENT_VARIABLE]>(PORT_ENVIRONMENT_VARIABLE);
@@ -33,6 +40,10 @@ export async function bootstrap(configureApp?: (app: NestExpressApplication) => 
   try {
     configureApp?.(app);
     app.enableShutdownHooks();
+    // Modules subscribe while the application initializes, so startup events must follow it.
+    await app.init();
+    await events.publish(CONFIGURATION_VALIDATED_EVENT, {});
+    await events.publish(SERVER_STARTING_EVENT, {});
     await app.listen(port, host);
   } catch (error) {
     await app.close();
@@ -40,4 +51,5 @@ export async function bootstrap(configureApp?: (app: NestExpressApplication) => 
   }
 
   new Logger(BOOTSTRAP_LOG_CONTEXT).log(`${SERVER_NAME} listening on ${host}:${port}`);
+  void events.publish(SERVER_STARTED_EVENT, {});
 }

@@ -1,5 +1,8 @@
 import type { PublishedEvent } from "#server/core/events/events.interfaces";
 
+/** The payload of an event that carries no data. */
+export type EmptyPayload = Record<string, never>;
+
 /** The name of an event defined in an event map. */
 export type EventName<Events extends object> = Extract<keyof Events, string>;
 

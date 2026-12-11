@@ -1,5 +1,4 @@
 import { Logger } from "@nestjs/common";
-import type { StartupEnvironment } from "#server/core/configuration/configuration.interfaces";
 import type { PublishedEvent, ServerEvents } from "#server/core/events/events.interfaces";
 import { EventsService } from "#server/core/events/events.service";
 import type { EventHandler } from "#server/core/events/events.types";
@@ -155,13 +154,13 @@ describe("EventsService", (): void => {
 
     expectTypeOf(serverEvents.publish<"configuration.validated">)
       .parameter(1)
-      .toEqualTypeOf<StartupEnvironment>();
+      .toEqualTypeOf<Record<string, never>>();
     expectTypeOf(serverEvents.publish<"server.starting">)
       .parameter(1)
-      .toEqualTypeOf<{ readonly host: string; readonly port: number }>();
+      .toEqualTypeOf<Record<string, never>>();
     expectTypeOf(serverEvents.publish<"server.started">)
       .parameter(1)
-      .toEqualTypeOf<{ readonly host: string; readonly port: number }>();
+      .toEqualTypeOf<Record<string, never>>();
     expectTypeOf(serverEvents.publish<"server.stopping">)
       .parameter(1)
       .toEqualTypeOf<{ readonly signal?: string }>();

@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "#server/app.module";
+import { EventsService } from "#server/core/events/events.service";
 
 describe("server bootstrap", (): void => {
   it("uses the configured listener and enables shutdown hooks before logging startup", async (): Promise<void> => {
@@ -13,12 +14,13 @@ describe("server bootstrap", (): void => {
     const LISTENING_MESSAGE = `Nyte Server listening on ${HOST}:${PORT}`;
 
     const testingModule = await Test.createTestingModule({
-      providers: [{ provide: ConfigService, useValue: new ConfigService({ HOST, PORT }) }]
+      providers: [EventsService, { provide: ConfigService, useValue: new ConfigService({ HOST, PORT }) }]
     }).compile();
 
     const app = testingModule.createNestApplication();
     const create = vi.spyOn(NestFactory, "create").mockResolvedValue(app);
     const shutdownHooks = vi.spyOn(app, "enableShutdownHooks").mockReturnValue(app);
+    vi.spyOn(app, "init").mockResolvedValue(app);
     const listen = vi.spyOn(app, "listen").mockResolvedValue(undefined);
     const log = vi.spyOn(Logger.prototype, "log").mockImplementation((): void => {});
 
