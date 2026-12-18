@@ -44,7 +44,7 @@
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",
     "@nestjs/drizzle": "0.0.2",
-    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/platform-express": "12.7.2",
     "drizzle-orm": "1.0.0-rc.6",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
